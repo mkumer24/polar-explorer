@@ -1,0 +1,532 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Polar Explorer</title>
+<style>
+*{box-sizing:border-box}body{background:#f3f6fa;color:#162945;font:16px system-ui;margin:0}main{width:min(1150px,96%);margin:2vh auto}header,section,footer,article{display:flex;align-items:center;gap:12px;flex-wrap:wrap}h1{font-size:28px;letter-spacing:-1px;margin:8px 0}header svg{background:#152e51;border-radius:12px}section,article,footer{background:white;border:1px solid #dce3ed;border-radius:16px;padding:15px;margin-top:14px}label{display:flex;gap:8px;align-items:center}input,select,button{font:inherit;color:inherit;accent-color:#087e79;cursor:pointer}button,select,#eq{background:#f5f8fc;border:1px solid #d6dfeb;border-radius:9px;padding:9px 12px}button:hover{background:#deebf8}#eq{font:22px Georgia;width:100%;cursor:text;background:white}#play{background:#086f6c;color:white;width:105px}#formula{flex:1;min-width:220px;font:italic 24px Georgia;white-space:nowrap}#plots{display:grid;grid-template-columns:1fr 1fr;gap:14px}article{display:block;min-width:0}h2{font-size:19px;margin:0;display:flex;justify-content:space-between;align-items:center}small{font-weight:500;color:#546880;font-size:14px}canvas{width:100%;display:block;aspect-ratio:1.16;touch-action:none;cursor:crosshair}output{display:block;text-align:center;background:#eef4ff;color:#254eaa;border-radius:9px;padding:9px;font:18px Georgia}#xy{background:#e6f7f4;color:#056862}#angle{flex:1;min-width:140px}#read{font-weight:600;min-width:155px;text-align:center}#msg{color:#b32e17}p{text-align:center;color:#415470;font-size:15px}#err{color:#b32e17} @media(max-width:760px){#plots{grid-template-columns:1fr}#angle{order:-1;flex-basis:100%}section,footer{gap:8px;padding:10px}button,select{padding:8px}#read{min-width:auto}}
+</style>
+<main><header><svg width="40" height="40" viewBox="-20 -20 40 40"><g fill="none" stroke="#77ecda" stroke-width="1.6"><ellipse rx="16" ry="6" transform="rotate(45)"/><ellipse rx="16" ry="6" transform="rotate(-45)"/></g></svg><h1>Polar Explorer</h1><nav><button id="grTab" aria-pressed="true">Graph Explorer</button><button id="ptTab" aria-pressed="false">Point Explorer</button><button id="quizTab" aria-pressed="false">Quiz Mode</button></nav></header><div id="graphView">
+<section><label id="formula">r = <input id="eq" aria-label="Polar equation" value="4 sin(2θ)" spellcheck="false"></label><button id="plot">Graph</button><select aria-label="Examples" id="preset"><option value="">Examples</option><option value="4 sin(2θ)">Four-petal rose</option><option value="3 cos(3θ)">Three-petal rose</option><option value="2 + 2 cos(θ)">Cardioid</option><option value="1 + 2 sin(θ)">Inner loop</option><option value="θ/2">Spiral</option><option value="3">Circle</option></select><select id="turns" aria-label="Maximum angle"><option value="1">0 → π</option><option selected value="2">0 → 2π</option><option value="4">0 → 4π</option><option value="6">0 → 6π</option></select><label><input type=checkbox id=full checked>Full curve</label></section>
+<small>Use θ, theta, t or x in radians. Try 2 + 3cos(theta), θ²/10 or sqrt(θ).</small><div id=err role=alert></div>
+<style>
+#rates{padding:10px 15px;gap:12px 22px;font-size:15px}
+#rates button,#rates select,#rates input[type=text]{padding:6px 9px;border-radius:7px;border:1px solid #ccd7e3;background:#f5f8fc}
+#rates input[type=text]{width:95px;font:18px Georgia;background:white}
+#rates>div{display:flex;align-items:center;flex-wrap:wrap;gap:10px 18px;width:100%;padding-top:9px;border-top:1px solid #e4eaf0}
+#stats{display:flex;flex-wrap:wrap;gap:10px 24px}
+#stats span{display:grid;gap:3px}
+#stats strong{font-size:17px}
+#calc{color:#573da4;font:18px Georgia;line-height:1.4}
+#reveal{color:#066962;font-weight:bold}
+</style>
+<style>
+summary{cursor:pointer;font-weight:600;color:#235074;padding:10px 0}
+details{min-width:0}#study{display:flex;gap:22px;flex-wrap:wrap;align-items:start;margin:6px 0 0}
+#study details[open]{width:100%;order:2}#study details[open] summary{padding:0 0 6px}
+#rates,#steps,#plots article{margin-top:0}#steps{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:white;border:1px solid #dae2ef;border-radius:14px;padding:10px}
+#steps button,#steps select,#aliases button{font-size:15px;padding:6px 10px}
+#steps button:disabled{opacity:.45;cursor:default}
+#strip{overflow:auto;width:100%}#strip table{width:100%;border-spacing:0;text-align:center;font-variant-numeric:tabular-nums;font-size:15px}
+#strip th{position:sticky;left:0;background:white;padding:4px 12px;text-align:left;color:#546880}
+#strip td{min-width:76px;padding:3px;cursor:pointer}#strip .chosen{background:#dbf5ed;color:#04645c;font-weight:bold}
+#strip button{border:none;background:transparent;color:#1858b0;font-weight:bold}
+#pointTools{margin-top:12px;border-top:1px solid #dde4ed}
+#pointTools select{width:100%;margin:4px 0 10px}
+#aliases{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+#mathwork{font:17px/1.55 Georgia;color:#184c73;margin:6px 0;overflow-wrap:anywhere}
+#construction text{font:bold 16px system-ui;paint-order:stroke;stroke:white;stroke-width:5px}
+#study{margin-bottom:6px}#pointView article{min-width:0}
+@media(max-width:760px){#study{gap:6px 16px;font-size:14px}#steps{gap:4px}#pointTools{margin-top:4px}}
+</style>
+<div id="study"><details name="tools" id="values"><summary>Table &amp; angle steps</summary><div id="steps">
+<button id="prev" aria-label="Previous standard angle">← Back</button>
+<select id="stride" aria-label="Angle step"><option value="12">π/12</option><option value="6">π/6</option><option value="4" selected>π/4</option><option value="2">π/2</option></select>
+<button id="next">Next →</button><small id="where"></small>
+<div id="strip"></div></div></details>
+<details name="tools"><summary>Rates of change</summary>
+<section id="rates">
+
+<label><input type="checkbox" id="live">Live behavior</label>
+<label><input type="checkbox" id="avg">Average rate of change</label>
+<label><input type="checkbox" id="colors">Color-code intervals</label>
+<div id="behavior" hidden><label><input type="checkbox" id="predict">Prediction mode</label><button hidden id="reveal">Reveal</button><div id="stats"></div></div>
+<div id="interval" hidden><label>A · θ₁ <input type="text" id="startA" value="π/4"></label><label>B · θ₂ <input type="text" id="endB" value="π/2"></label><small>Radians</small><span id="calc"></span></div>
+<div id="palette" hidden><select id="mode" aria-label="Color intervals by"><option>Signed radius r</option><option>Distance |r|</option></select><b style="color:#087848" id="up"></b><b style="color:#be334c" id="down"></b><small>Gray • Constant</small></div>
+</section>
+</details></div><div id=plots><article><h2>Rectangular <small>Angle vs. radius</small></h2><canvas id=rect aria-label="Radius versus angle"></canvas><output id=tr></output></article>
+<article><h2>Polar <small>Position in the plane</small></h2><canvas id=pol aria-label="Polar plot"></canvas><output id=xy></output></article></div>
+<footer><button id=play>▶ Play</button><button id=reset>↺ Reset</button><input type=range min=0 max=1440 value=150 id=angle aria-label="Trace angle"><span id=read></span><select id=speed aria-label="Speed"><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option><option value="2">2×</option></select><label><input type=checkbox id=loop>Loop</label></footer>
+<p id=hint></p></div><style>
+[hidden]{display:none!important}nav{margin-left:auto;display:flex;gap:4px}nav button[aria-pressed=true],#go{background:#086f6c;color:white}#pointView{display:grid;grid-template-columns:minmax(265px,31%) 1fr;gap:14px;align-items:start}
+#pointView input{min-width:0;width:100%;padding:10px;border:1px solid #cad6e4;border-radius:8px;cursor:text;font:21px Georgia}
+#pair{display:flex;gap:12px;margin:18px 0 10px}#pair label{display:block;flex:1;font-weight:600}#pair input{margin-top:6px}
+#go,#unit{width:100%;margin-top:12px}#go:disabled{opacity:.65}#saved button{width:100%;display:flex;align-items:center;justify-content:space-between;margin-top:7px;background:white}#saved{max-height:32vh;overflow:auto}
+#plane{display:block;width:100%;max-height:72vh;margin:auto;touch-action:manipulation}#plane text{font:15px system-ui;fill:#455c77}#plane g[role]{cursor:pointer}#plane g[role]:hover circle:last-child{fill:#ca4029}#pointView p{font-size:14px;margin:8px 0}#stage{color:#08716b}
+@media(max-width:760px){#pointView{grid-template-columns:1fr;gap:0}nav{margin:0}#pair{margin:6px 0}#saved{display:flex;gap:6px;overflow:auto}#saved button{white-space:nowrap;gap:10px;width:auto}#plane{max-height:none}}
+</style>
+<div id="pointView" hidden><div><article><h2>Polar coordinates <small>(r, θ)</small></h2>
+<form id="entry"><div id="pair"><label>Radius r<input id="radius" value="3" required></label><label>Angle θ<input id="theta" value="120" required></label></div>
+<small id="example">Try −2 for a negative radius.</small>
+<select id="unit" aria-label="Angle units"><option>Degrees</option><option>Radians</option></select>
+<button id="go">Plot point</button><div id="warning" role="alert" style="color:#ac341b"></div></form><details id="pointTools"><summary>Explore coordinates</summary><small id="empty">Plot a point to explore its coordinates.</small><select id="pick" hidden aria-label="Point to explore"></select><div id="extras" hidden><label><input type="checkbox" id="triangle" style="width:auto"> Show triangle</label><div id="mathwork"></div><small>Replay an equivalent point</small><div id="aliases"></div></div></details></article>
+<article><h2>Plotted points <small id="count">0</small></h2><p>Click a point or its entry to delete it.</p><div id="saved"></div></article></div>
+<article><h2>Polar plane <small id="stage" aria-live="polite">Ready</small></h2>
+<svg id="plane" viewBox="-300 -300 600 600" aria-label="Polar coordinate grid"><defs><marker id="tip" orient="auto" markerWidth="7" markerHeight="7" refX="6" refY="3"><path d="M0 0L6 3L0 6Z" fill="#245cc3"/></marker></defs><g id="mesh"></g><g id="construction" pointer-events="none"></g><g id="dots"></g><g id="motion" pointer-events="none"></g></svg>
+<output id="location">Choose a radius and angle, then plot.</output></article></div>
+<style>
+#quiz{max-width:1030px;margin:22px auto}
+#quiz h2{font-size:clamp(20px,2vw,27px);margin-bottom:12px;display:block}
+#quiz article{padding:clamp(14px,2vw,28px)}
+#quiz fieldset{border:0;padding:0;margin:20px 0}
+#quiz legend,#settings label{font-weight:600}
+#topics,#settings,#answers,#choices{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#topics label{background:#f2f6fb;padding:16px;border-radius:10px}
+#topics input{width:19px;height:19px}
+#settings label{display:grid;gap:6px}
+#quiz input,#quiz select{min-width:0}
+#quiz .primary{background:#086f6c;color:white;font-weight:600}
+#quiz footer{border:0;padding:0}
+#bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px;color:#46607c}
+#scene{display:grid;grid-template-columns:1.15fr 1fr;align-items:center;gap:20px}
+#quiz svg{display:block;width:100%;max-height:54vh}
+#choices button{padding:6px;background:white;position:relative}
+#choices svg{max-height:21vh}
+#choices button[aria-pressed=true]{outline:3px solid #325acf}
+#choices button.right{background:#dcf8ee;border:2px solid #057458}
+#answers{grid-template-columns:1fr}
+#answers label{justify-content:space-between;flex-wrap:wrap}
+#answers input{padding:10px;border-radius:8px;border:1px solid #bbc6d8;width:65%}
+#feedback{margin:14px 0;line-height:1.55;color:#165d60;font-size:18px}
+#tip{max-width:100%}
+#question{line-height:1.35}
+#quiz .note{color:#556880;font-size:15px;line-height:1.5;margin:9px 0}
+#quiz .eyebrow{color:#08716b;font-weight:650;font-size:15px}
+#board svg[tabindex]{cursor:crosshair;touch-action:manipulation}
+#board svg text{font:13px system-ui;fill:#334b6a}
+#quiz .bottom{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+@media(max-width:760px){#scene,#topics{grid-template-columns:1fr}#quiz svg{max-height:40vh}nav{flex-wrap:wrap}nav button{padding:8px;font-size:14px}#settings{grid-template-columns:1fr}#quiz{margin-top:8px}#choices svg{max-height:15vh}}
+</style>
+<div id="quiz" hidden>
+<article id="setup"><div class="eyebrow">Quiz Mode</div><h2>Build a session</h2>
+<div id="settings">
+<label>Mode<select id="qmode"><option>Classroom</option><option>Individual practice</option></select></label>
+<label>Questions<select id="qlength"><option>5</option><option>10</option><option>15</option><option value="0">Unlimited</option></select></label>
+<label>Angles<select id="qunit"><option>Radians</option><option>Degrees</option></select></label>
+<label>Difficulty<select id="qlevel"><option value="0">Mixed</option><option value="1">Foundational</option><option value="2">Proficient</option><option value="3">Advanced</option></select></label>
+</div>
+<fieldset><legend>Question types</legend><div id="topics"></div></fieldset>
+<div class="bottom"><button class="primary" id="begin">Start quiz</button><small id="modeNote">Give students time to answer, then reveal the solution.</small></div></article>
+<article id="session" hidden>
+<div id="bar"><b id="progress"></b><span id="score"></span><button id="finish">End session</button></div>
+<div class="eyebrow" id="category"></div><h2 id="question"></h2>
+<div id="scene"><div id="board"></div><div>
+<div id="instructions" class="note"></div><div id="choices"></div><div id="answers"></div>
+<div class="bottom"><button class="primary" id="submitQ"></button><button id="hintQ">Hint</button><button class="primary" id="nextQ" hidden>Next question →</button></div>
+<div class="note" id="clue" hidden></div><div role="status" id="feedback"></div>
+</div></div></article>
+<article hidden id="summaryQ"><h2 id="result"></h2><div id="breakdown"></div><footer><button id="again" class="primary">Play again</button><button id="changeQ">Change settings</button></footer></article>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id),P=Math.PI,C=Math.cos,S=Math.sin;
+function parse(src){
+let s=src.toLowerCase().replace(/\s/g,'').replace(/^r=/,'').replace(/theta|θ|x/g,'t').replace(/π/g,'pi').replace(/²/g,'^2').replace(/³/g,'^3').replace(/[−–]/g,'-').replace(/×|·/g,'*');
+let a=s.match(/\d*\.?\d+|sin|cos|tan|abs|sqrt|sec|csc|cot|pi|t|e|[()+*/^-]/g)||[],i=0;
+if(a.join('')!==s||a.length>150)throw Error();
+function expr(min=0){
+let k=a[i++],f;
+if(k==='-'||k==='+'){let b=expr(3);f=t=>k==='-'?-b(t):b(t)}
+else if(k==='t')f=t=>t;
+else if(k==='pi')f=()=>P;
+else if(k==='e')f=()=>Math.E;
+else if(isFinite(+k))f=()=>+k;
+else if(k==='('){f=expr();if(a[i++]!==')')throw Error()}
+else {let fn=({sec:v=>1/C(v),csc:v=>1/S(v),cot:v=>1/Math.tan(v)})[k]||Math[k];if(typeof fn!=='function')throw Error();let g=expr(4);f=t=>fn(g(t))}
+while(i<a.length&&a[i]!==')'){
+let op=a[i],p=op==='+'||op==='-'?1:op==='^'?4:2;if(p<min)break;
+if('+-*/^'.includes(op))i++;else op='*';
+let l=f,r=expr(p+(op==='^'?0:1));f=t=>{let u=l(t),v=r(t);return op==='+'?u+v:op==='-'?u-v:op==='*'?u*v:op==='/'?u/v:u**v}
+}return f}
+let f=expr();if(i!==a.length)throw Error();return f}
+let F,T,A,step,data,t=5*P/12,run=false,last;
+function pause(){run=false;$('play').textContent='▶ Play'}
+function graph(){pause();tableKey='';try{
+let f=parse($('eq').value),end=P*$('turns').value,d=Array.from({length:2881},(_,j)=>f(end*j/2880)),v=d.filter(Number.isFinite).map(Math.abs).sort((a,b)=>a-b);if(!v.length)throw Error();
+let m=Math.min(v.at(-1),10*(v[Math.floor(.95*v.length)]||1))||1;
+if(m>1e12||m<1e-10)throw Error();
+step=10**Math.floor(Math.log10(m/4));step*=[1,2,2.5,5,10].find(q=>q*step>=m/5)||10;
+A=step*Math.ceil(m/step);F=f;T=end;data=d;t=Math.min(t,T);$('err').textContent='';redrawRates()
+}catch(e){$('err').textContent='Check the equation and parentheses. The last valid graph stays visible.'}}
+function nice(v){return Math.abs(v)<.00001?'0':+v.toFixed(3)+''}
+function pi(n,d){if(!n)return '0';for(let j=d;j>1;j--)if(!(n%j||d%j)){n/=j;d/=j;break}return (n===1?'':n)+'π'+(d===1?'':'/'+d)}
+let revealed=false,rangePair=null;
+const active=id=>$(id).checked;
+function covered(){return active('live')&&active('predict')&&!revealed}
+function direction(l,m,r){
+let tol=1e-11*Math.max(Math.abs(l),Math.abs(m),Math.abs(r),1e-10);
+let sign=x=>Math.abs(x)<=tol?0:Math.sign(x);
+let a=Number.isFinite(l)?sign(m-l):null,b=Number.isFinite(r)?sign(r-m):null;
+if(!Number.isFinite(m)||a===null&&b===null)return 'Undefined';
+if(a!==null&&b!==null&&a!==b)return a>b?'Local maximum':'Local minimum';
+return ['Decreasing','Constant','Increasing'][(a??b)+1]
+}
+function behavior(r){
+let h=0.0001,l=t>0?F(Math.max(0,t-h)):NaN,u=t<T?F(Math.min(T,t+h)):NaN;
+let zero=Math.abs(r)<1e-12*A;
+if(zero)r=0;
+let d=direction(l,r,u),dist=direction(Math.abs(l),Math.abs(r),Math.abs(u));
+let move=({Increasing:'Away from origin',Decreasing:'Toward origin',Constant:'Constant distance','Local maximum':'Farthest locally','Local minimum':'Closest locally'})[dist]||'Undefined';
+let rows=[['Signed radius r',isFinite(r)?nice(r)+' · '+(zero?'Zero':r>0?'Positive':'Negative'):'Undefined'],['Behavior of r',d],['Distance |r|',isFinite(r)?nice(Math.abs(r)):'Undefined'],['Radial motion',zero?'At the origin':move]];
+let html=covered()?'What is the sign of r? Is r increasing or decreasing? Is the point moving toward or away from the origin?':rows.map(([k,v])=>'<span><small>'+k+'</small><strong>'+v+'</strong></span>').join('');
+if($('stats').innerHTML!==html)$('stats').innerHTML=html;
+}
+function refresh(){
+$('behavior').hidden=!active('live');$('interval').hidden=!active('avg')||covered();$('palette').hidden=!active('colors')||covered();
+$('reveal').hidden=!active('predict');$('reveal').textContent=revealed?'Hide answers':'Reveal';
+$('up').textContent=$('mode').selectedIndex?'● Moving away':'● Increasing';
+$('down').textContent=$('mode').selectedIndex?'● Moving toward':'● Decreasing';
+rangePair=null;
+if(!active('avg')||covered())return;
+try{
+let a=number($('startA').value),b=number($('endB').value);
+if(!(0<=a&&a<b&&b<=T+1e-12))throw Error();
+let v=F(a),w=F(b),s=(w-v)/(b-a);
+if(!isFinite(s)||Math.max(Math.abs(v),Math.abs(w))>A*1.1)throw Error();
+rangePair=[a,b,v,w];
+let fmt=n=>Math.abs(n)<1e-12?'0':String(+n.toPrecision(7)),wrap=n=>n<0?'('+fmt(n)+')':fmt(n);
+$('calc').textContent='Δr / Δθ = ('+fmt(w)+' − '+wrap(v)+') / '+fmt(b-a)+' ≈ '+fmt(s)+' units/rad';
+}catch{$('calc').textContent='Use defined endpoints with 0 ≤ A < B ≤ '+pi(Math.round(T/P),1)+'.'}
+}
+function redrawRates(){revealed=false;refresh();draw()}
+for(let id of ['live','avg','colors','mode','predict'])$(id).onchange=()=>{if(active('predict')&&active('live'))pause();redrawRates()};
+for(let id of ['startA','endB'])$(id).oninput=redrawRates;
+$('reveal').onclick=()=>{pause();revealed=!revealed;refresh();draw()};
+for(let id of ['angle','play','reset','rect','pol'])$(id).addEventListener(id==='angle'?'input':id==='rect'||id==='pol'?'pointerdown':'click',()=>{if(revealed){revealed=false;refresh()}},true);
+function draw(){syncTable();
+let r=F(t),x=r*C(t),y=r*S(t),deg=t*180/P,ang=Math.abs(deg-Math.round(deg))<.0001?pi(Math.round(deg),180):nice(t);
+$('angle').value=1440*t/T;$('read').textContent=ang+' rad · '+(+deg.toFixed(1))+'°';
+$('tr').textContent='(θ, r) = ('+ang+', '+nice(r)+')';$('xy').textContent='(x, y) = ('+nice(x)+', '+nice(y)+')';
+$('hint').textContent=!isFinite(r)||Math.abs(r)>A*1.1?'Radius is undefined or outside the displayed scale.':r< -1e-9?'Negative radius • Plot |r| units opposite the dashed angle ray.':Math.abs(r)<1e-9?'At r = 0 the point passes through the origin.':'Drag either graph or use the slider.   x = r cos θ   ·   y = r sin θ';
+if(active('live'))behavior(r);
+$('hint').hidden=covered();$('tr').style.visibility=covered()?'hidden':'visible';$('xy').style.visibility=covered()?'hidden':'visible';
+for(let b of [false,true]){
+let el=$(b?'pol':'rect'),w=el.clientWidth,h=el.clientHeight,z=devicePixelRatio;
+if(el.width!==Math.round(w*z)||el.height!==Math.round(h*z)){el.width=Math.round(w*z);el.height=Math.round(h*z)}
+let c=el.getContext('2d');c.setTransform(z,0,0,z,0,0);c.clearRect(0,0,w,h);
+let X=b?w/2:40,Y=h/2,R=h/2-31,U=R/A,L=w-56,col=b?'#008579':'#3464ce',grid='#dce4ee',axis='#8192ab';
+function line(a,d,e,f,color=grid,width=1){c.beginPath();c.moveTo(a,d);c.lineTo(e,f);c.strokeStyle=color;c.lineWidth=width;c.stroke()}
+function circle(a,d,q,color,fill=false){c.beginPath();c.arc(a,d,q,0,2*P);c.strokeStyle=c.fillStyle=color;c.lineWidth=1;fill?c.fill():c.stroke()}
+function label(s,a,d){c.fillStyle='#52637d';c.font='13px system-ui';c.textAlign='center';c.fillText(s,a,d+4)}
+if(b){for(let i=1;i<=Math.round(A/step);i++)circle(X,Y,i*step*U,grid);
+for(let j=0;j<12;j++){let u=P*j/6;line(X,Y,X+R*C(u),Y-R*S(u),j%3?grid:axis);label(pi(j,6),X+(R+19)*C(u),Y-(R+19)*S(u))}
+for(let i=1;i<=Math.round(A/step);i++)label(nice(i*step),X+i*step*U,Y+12)
+}else{
+for(let i=-Math.round(A/step);i<=Math.round(A/step);i++){line(X,Y-i*step*U,X+L,Y-i*step*U,i?grid:axis);label(nice(i*step),18,Y-i*step*U)}
+let n=w<400?4:8;for(let i=0;i<=n;i++){let a=X+L*i/n;line(a,Y-R,a,Y+R,i?grid:axis);label(pi(i*Math.round(T/P),n),a,Y+R+16)}label('r',X,12);label('θ',X+L,12)}
+let px=b?X+x*U:X+L*t/T,py=Y-(b?y:r)*U;
+function curve(end,color,width){c.beginPath();let prev;
+for(let j=0;j<=Math.ceil(end/T*2880);j++){let u=Math.min(end,T*j/2880),v=u===end?F(u):data[j];if(!isFinite(v)||Math.abs(v)>A*1.1){prev=null;continue}
+let a=b?X+U*v*C(u):X+L*u/T,d=Y-U*v*(b?S(u):1);
+if(prev==null||Math.abs(prev-v)>A*.5)c.moveTo(a,d);else c.lineTo(a,d);prev=v}
+c.strokeStyle=color;c.lineWidth=width;c.stroke()}
+function paint(lo,hi,ink,width){
+let prior=null,shade=null;
+function stroke(){if(shade){c.strokeStyle=shade;c.lineWidth=width;c.stroke()}}
+for(let j=Math.floor(lo/T*2880);j<=Math.ceil(hi/T*2880);j++){
+let u=Math.max(lo,Math.min(hi,T*j/2880)),v=(u===lo||u===hi)?F(u):data[j];
+if(!isFinite(v)||Math.abs(v)>A*1.1){prior=null;continue}
+let a=b?X+U*v*C(u):X+L*u/T,d=Y-U*v*(b?S(u):1);
+if(prior&&Math.abs(prior.v-v)<=A*.5){
+let delta=$('mode').selectedIndex?Math.abs(v)-Math.abs(prior.v):v-prior.v;
+let color=ink||(Math.abs(delta)<A*1e-13?'#79869a':delta>0?'#087848':'#be334c');
+if(color!==shade){stroke();shade=color;c.beginPath()}
+c.moveTo(prior.a,prior.d);c.lineTo(a,d)
+}
+prior={a,d,v}
+}stroke()}
+let colorOn=active('colors')&&!covered();
+if(rangePair)paint(rangePair[0],rangePair[1],'#d7c5ff',10);
+if(colorOn){paint(0,active('full')?T:t,null,3);paint(0,t,null,4.5)}
+else{if($('full').checked)curve(T,b?'#a4dcd5':'#b9cbf5',2.5);curve(t,col,3)}
+if(rangePair){
+let [a,d,v,w]=rangePair,ink='#7044b5';
+if(!b){c.setLineDash([7,4]);line(X+L*a/T,Y-U*v,X+L*d/T,Y-U*w,ink,2.4);c.setLineDash([])}
+for(let [u,q,name] of [[a,v,'A'],[d,w,'B']]){
+let i=b?X+U*q*C(u):X+L*u/T,k=Y-U*q*(b?S(u):1);
+circle(i,k,6,ink,true);c.font='bold 15px system-ui';c.textAlign='center';c.fillStyle=ink;c.fillText(name,Math.max(9,Math.min(el.clientWidth-9,i+(name==='A'?-12:12))),k-8)
+}}
+c.setLineDash([5,4]);if(b)line(X,Y,X+R*C(t),Y-R*S(t),'#475872',2);else line(px,Y-R,px,Y+R,axis,1.5);c.setLineDash([]);
+if(isFinite(r)&&Math.abs(r)<=A*1.1){line(b?X:px,Y,px,py,'#e46b24',2.5);circle(px,py,8,'white',true);circle(px,py,5.7,'#e45b12',true)}
+}}
+$('plot').onclick=graph;$('eq').onkeydown=e=>{if(e.key==='Enter')graph()};$('turns').onchange=graph;$('preset').onchange=e=>{if(e.target.value){$('eq').value=e.target.value;e.target.selectedIndex=0;graph()}};
+$('full').onchange=draw;$('angle').oninput=e=>{pause();t=T*e.target.value/1440;draw()};
+$('reset').onclick=()=>{pause();t=0;draw()};
+function tick(now){if(!run)return;t+=Math.min(100,now-last)*P/6000*$('speed').value;last=now;if(t>=T){if($('loop').checked)t%=T;else{t=T;pause()}}draw();if(run)requestAnimationFrame(tick)}
+$('play').onclick=()=>{if(run)return pause();if(t>=T)t=0;run=true;last=performance.now();$('play').textContent='Ⅱ Pause';requestAnimationFrame(tick)};
+for(let id of ['rect','pol']){let el=$(id);el.onpointerdown=e=>{pause();el.setPointerCapture(e.pointerId);move(e)};el.onpointermove=e=>{if(el.hasPointerCapture(e.pointerId))move(e)};
+function move(e){let a=el.getBoundingClientRect(),x=e.clientX-a.left,y=e.clientY-a.top,u=Math.atan2(a.height/2-y,x-a.width/2);t=Math.max(0,Math.min(T,id==='rect'?T*(x-40)/(a.width-56):u+2*P*Math.round((t-u)/(2*P))));draw()}}
+let tableKey='',highlight=-1;
+function syncTable(){
+if(!$('values').open||!F)return;
+let d=+$('stride').value,n=Math.round(T*d/P),key=d+'|'+T+'|'+$('eq').value;
+let h=P/d,index=Math.floor(t/h+1e-9);
+$('prev').disabled=t<=1e-10;$('next').disabled=t>=T-1e-10;
+$('where').textContent=covered()?'Reveal to see values':Math.abs(t-index*h)<1e-8?'θ = '+pi(index,d):'Between '+pi(index,d)+' and '+pi(index+1,d);
+key+=covered();
+if(key!==tableKey){
+tableKey=key;highlight=-1;
+let rows=['θ','r','|r|'].map(k=>'<tr><th scope="row">'+k+'</th>');
+for(let j=0;j<=n;j++){
+let r=F(j*h),valid=isFinite(r)&&Math.abs(r)<1e12;
+['<button>'+pi(j,d)+'</button>',...([r,Math.abs(r)].map(v=>covered()?'?':valid?nice(v):'—'))].forEach((v,i)=>rows[i]+='<td data-j="'+j+'">'+v+'</td>')
+}
+$('strip').innerHTML='<table>'+rows.join('</tr>')+'</tr></table>'
+}
+if(index!==highlight){
+highlight=index;let box=$('strip');
+box.querySelectorAll('.chosen').forEach(e=>e.classList.remove('chosen'));
+let cells=box.querySelectorAll('[data-j="'+index+'"]');cells.forEach(e=>e.classList.add('chosen'));
+if(cells.length){let a=cells[0].getBoundingClientRect(),b=box.getBoundingClientRect();if(a.left<b.left+60||a.right>b.right)box.scrollLeft+=a.left-b.left-b.width/2+36}
+}}
+function jump(j){pause();t=Math.min(T,Math.max(0,j*P/+$('stride').value));redrawRates()}
+$('strip').onclick=e=>{let cell=e.target.closest('td');if(cell)jump(+cell.dataset.j)};
+$('prev').onclick=()=>jump(Math.ceil(t*+$('stride').value/P-1e-9)-1);
+$('next').onclick=()=>jump(Math.floor(t*+$('stride').value/P+1e-9)+1);
+$('values').ontoggle=syncTable;$('stride').onchange=syncTable;
+let selected=null;
+function angleText(a){
+if(!$('unit').selectedIndex)return nice(a*180/P)+'°';
+for(let d=1;d<=180;d++){let n=Math.round(a*d/P);if(Math.abs(a*d/P-n)<1e-9)return(n<0?'−':'')+pi(Math.abs(n),d)}
+return nice(a)+' rad'
+}
+function exact(v){
+if(Math.abs(v)<1e-10)return '0';
+for(let k of [1,2,3,6])for(let d of [1,2,4,8]){
+let n=Math.round(Math.abs(v)*d/Math.sqrt(k));if(n&&Math.abs(n*Math.sqrt(k)/d-Math.abs(v))<1e-10)return(v<0?'−':'')+(n===1&&k!==1?'':n)+(k===1?'':'√'+k)+(d===1?'':'/'+d)
+}return '≈ '+nice(v)
+}
+function pointTools(){
+$('construction').replaceChildren();
+let pick=$('pick');pick.replaceChildren();
+if(!points.includes(selected))selected=points.at(-1);
+points.forEach((p,i)=>pick.add(new Option(p.label,i,false,p===selected)));
+pick.hidden=points.length<2;
+$('extras').hidden=!selected||busy;$('empty').hidden=!!selected||busy;
+if(!selected||busy||!$('pointTools').open)return;
+let {r,a,x,y}=selected.replay||selected;
+$('aliases').replaceChildren();
+for(let [v,u] of [[r,a+2*P],[r,a-2*P],[-r,a+P],[-r,a-P]]){
+let b=document.createElement('button');b.textContent='('+nice(v)+', '+angleText(u)+')';
+b.onclick=()=>{if(!busy)animate(v,u,b.textContent,true)};$('aliases').append(b)
+}
+$('mathwork').hidden=!active('triangle');if(!active('triangle'))return;
+let ref=Math.atan2(Math.abs(y),Math.abs(x)),X=x*scale,Y=-y*scale,s=Math.sign(X),q=Math.sign(Y),m=Math.min(11,Math.abs(X)/3,Math.abs(Y)/3);
+let expr=(k,v)=>k+' = ('+nice(r)+') '+(k==='x'?'cos':'sin')+'('+angleText(a)+') '+(exact(v).startsWith('≈')?'':'= ')+exact(v);
+$('mathwork').innerText=expr('x',x)+'\n'+expr('y',y)+'\n'+(Math.abs(r)<1e-10?'At the origin':m<1e-8?'Point on an axis':'Reference angle α = '+angleText(ref));
+let svg='<path d="M0 0 H'+X+' V'+Y+'" fill="none" stroke="#087e79" stroke-width="3"/><path d="M0 0 L'+X+' '+Y+'" stroke="#305bc2" stroke-width="3"/>';
+function label(x,y,s){svg+='<text text-anchor="middle" x="'+x+'" y="'+y+'">'+s+'</text>'}
+if(m>1e-8){
+let z=Math.min(46,Math.abs(r)*scale*.36);
+svg+='<path fill="none" stroke="#183761" stroke-width="2" d="M'+(X-s*m)+' 0 v'+q*m+' h'+s*m+' M'+s*z+' 0 A'+z+' '+z+' 0 0 '+(s*q>0?1:0)+' '+s*z*C(ref)+' '+q*z*S(ref)+'"/>';
+label(s*(z+12)*C(ref/2),q*(z+12)*S(ref/2)+5,'α');
+label(X/2,-q*19+4,'x');label(X+s*18,Y/2+4,'y');label(X/2-s*14,Y/2+q*17,'|r|')
+}
+$('construction').innerHTML=svg
+}
+$('pointTools').ontoggle=pointTools;$('triangle').onchange=pointTools;
+$('pick').onchange=()=>{selected=points[+$('pick').value];$('location').textContent=selected.info;pointTools()};
+graph();window.onresize=draw;
+let points=[],scale=50,busy=false;
+function tab(point){
+$('quiz').hidden=true;$('quizTab').setAttribute('aria-pressed',false);
+$('pointView').hidden=!point;$('graphView').hidden=point;
+$('ptTab').setAttribute('aria-pressed',point);$('grTab').setAttribute('aria-pressed',!point);
+if(point){pause();if(!busy)grid()}else draw()
+}
+$('ptTab').onclick=()=>tab(true);$('grTab').onclick=()=>tab(false);
+window.onresize=()=>{if(!$('graphView').hidden)draw()};
+function grid(extra=0){
+let max=Math.max(5,Math.abs(extra),...points.map(p=>Math.abs(p.r))),inc=Math.ceil(max/6),n=Math.ceil(max/inc);
+scale=250/(inc*n);
+pointTools();let lines='',labels='';
+for(let j=1;j<=n;j++){
+lines+='<circle r="'+j*inc*scale+'" fill="none" stroke="#cedaea"/>';
+labels+='<text x="'+(j*inc*scale-6)+'" y="-6" text-anchor="end">'+j*inc+'</text>'}
+for(let j=0;j<24;j++){
+let u=P*j/12;
+lines+='<line x2="'+250*C(u)+'" y2="'+(-250*S(u))+'" stroke="'+(j%6?'#dce4ee':'#72869e')+'"/>';
+if(j%2===0||j%3===0)labels+='<text text-anchor="middle" x="'+275*C(u)+'" y="'+(5-275*S(u))+'">'+($('unit').selectedIndex?pi(j,12):15*j+'°')+'</text>'
+}
+$('mesh').innerHTML=lines+labels+'<circle r="3" fill="#51647d"/>';
+$('dots').replaceChildren();$('saved').replaceChildren();$('count').textContent=points.length;
+points.forEach((p,i)=>{
+let g=document.createElementNS('http://www.w3.org/2000/svg','g'),b=document.createElement('button');
+g.setAttribute('transform','translate('+p.x*scale+' '+(-p.y*scale)+')');g.setAttribute('role','button');g.setAttribute('aria-label','Delete '+p.label);
+g.innerHTML='<circle r="14" fill="transparent"/><circle r="8" fill="#087e79" stroke="white" stroke-width="2"/>';
+b.textContent=p.label+'   ×';b.title='Delete '+p.label;
+g.onclick=b.onclick=()=>{if(busy)return;points.splice(i,1);grid();$('stage').textContent='Point deleted';$('location').textContent=points.length?points.at(-1).info:'Choose a radius and angle, then plot.'};
+$('dots').append(g);$('saved').append(b)
+})
+}
+$('unit').onchange=()=>{
+let rad=$('unit').selectedIndex;
+try{let a=number($('theta').value);$('theta').value=rad?(Number.isInteger(a)?(a<0?'-':'')+pi(Math.abs(a),180):a+'*π/180'):String(+(a*180/P).toFixed(8))}catch{}
+$('example').textContent=rad?'Enter radians as π/3, 3pi/4 or a decimal.':'Try −2 for a negative radius.';grid()
+};
+function number(s){s=s.trim().replace(/°$/,'');if(/[θxt]/i.test(s.replace(/sqrt/g,'')))throw Error();let v=parse(s)(0);if(!Number.isFinite(v)||Math.abs(v)>1e7)throw Error();return v}
+$('entry').onsubmit=e=>{
+e.preventDefault();if(busy)return;
+let r,a,rad=$('unit').selectedIndex;
+try{r=number($('radius').value);a=number($('theta').value)*(rad?1:P/180)}catch{$('warning').textContent='Enter numeric values such as −3 and π/4.';return}
+$('warning').textContent='';
+animate(r,a,'('+$('radius').value.trim()+', '+$('theta').value.trim().replace(/°$/,'')+(rad?' rad':'°')+')',false)};
+function animate(r,a,label,replay){
+let x=r*C(a),y=r*S(a),info=label+' → (x, y) = ('+nice(x)+', '+nice(y)+')';
+function lock(v){busy=v;for(let k of ['go','radius','theta','unit'])$(k).disabled=v}
+lock(true);grid(r);$('stage').textContent='Rotating to θ';$('location').textContent=label;
+let start=performance.now(),duration=Math.min(5500,500+Math.abs(a)*300);
+function frame(now){
+let elapsed=now-start,u=a*Math.min(1,elapsed/duration),f=Math.max(0,Math.min(1,(elapsed-duration-250)/1050));
+if(elapsed>=duration)$('stage').textContent=r<0?'Moving opposite the ray':'Moving along the ray';
+$('motion').innerHTML='<g transform="rotate('+(-u*180/P)+')"><line x2="250" stroke="#245cc3" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round" marker-end="url(#tip)"/><circle cx="'+r*scale*f+'" r="9" fill="#ea651e" stroke="white" stroke-width="2"/></g>';
+if(f<1)return requestAnimationFrame(frame);
+$('motion').replaceChildren();if(!replay){selected={r,a,x,y,label,info};points.push(selected)}else{selected.replay={r,a,x,y};selected.info=info}lock(false);grid();$('stage').textContent='Point plotted';$('location').textContent=info
+}requestAnimationFrame(frame)
+};
+;
+(()=>{
+const names=['Plot the Point','Name the Point','Match the Graphs','Rates of Change'],pickOne=a=>a[Math.floor(Math.random()*a.length)],seq=n=>Array.from({length:n},(_,i)=>i),shuffle=a=>{for(let i=a.length-1;i;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+$('topics').innerHTML=names.map(n=>'<label><input type="checkbox" checked>'+n+'</label>').join('');
+$('quizTab').onclick=()=>{pause();$('quiz').hidden=false;$('graphView').hidden=$('pointView').hidden=true;for(let id of ['grTab','ptTab','quizTab'])$(id).setAttribute('aria-pressed',id==='quizTab')};
+let practice,deg,total,level,list,bag,q,done,score,streak,stats,guess,locked,serial=0,lastKey;
+const angle=k=>deg?k*15+'°':(k<0?'−':'')+pi(Math.abs(k),12);
+const coord=(r,k)=>'('+r+', '+angle(k)+')';
+const xy=(r,k)=>[200+30*r*C(k*P/12),200-30*r*S(k*P/12)];
+const svg=(content,attr='')=>'<svg viewBox="0 0 400 400" '+attr+'>'+content+'</svg>';
+const line=(x,y,u,v,c='#d8e1ec',w=1)=>'<line x1="'+x+'" y1="'+y+'" x2="'+u+'" y2="'+v+'" stroke="'+c+'" stroke-width="'+w+'"/>';
+const dot=(x,y,c='#087b70')=>'<circle cx="'+x+'" cy="'+y+'" r="7" fill="'+c+'" stroke="white" stroke-width="2"/>';
+const label=(x,y,s)=>'<text x="'+x+'" y="'+(y+4)+'" text-anchor="middle">'+s+'</text>';
+function gridQ(){
+let out='';
+for(let j=1;j<=5;j++)out+='<circle cx="200" cy="200" r="'+30*j+'" stroke="#bdcde0" fill="none"/>';
+for(let j=0;j<24;j++){out+=line(200,200,...xy(5,j),j%6?'#dae3ee':'#879bb5');if(!(j%2&&j%3))out+=label(...xy(5.94,j),angle(j))}
+for(let j=1;j<=5;j++)out+=label(195+30*j,190,j);
+return out+dot(200,200,'#536780').replace('r="7"','r="3"')
+}
+function renderPoint(){
+let out=gridQ();if(guess)out+=dot(...xy(...guess),'#e27628');
+if(q.kind===1)out+=dot(...xy(q.r,q.k));
+$('board').innerHTML=svg(out,q.kind===0&&practice?'tabindex="0" aria-label="Choose a point with arrow keys or click"':'');
+}
+function choosePoint(r,k){guess=[r,(k+24)%24];renderPoint();$('instructions').textContent='Selected '+coord(...guess)+' • Click again to move.'}
+$('board').onclick=e=>{
+if(!practice||locked||q.kind!==0)return;
+let s=$('board').querySelector('svg'),p=new DOMPoint(e.clientX,e.clientY).matrixTransform(s.getScreenCTM().inverse());
+let x=p.x-200,y=200-p.y;choosePoint(Math.min(5,Math.max(1,Math.round(Math.hypot(x,y)/30))),Math.round(Math.atan2(y,x)*12/P))
+};
+$('board').onkeydown=e=>{if(locked||!practice||q.kind!==0||!e.key.startsWith('Arrow'))return;e.preventDefault();let [r,k]=guess||[1,0];choosePoint(Math.max(1,Math.min(5,r+(e.key==='ArrowUp')-(e.key==='ArrowDown'))),k+(e.key==='ArrowLeft')-(e.key==='ArrowRight'));$('board').firstChild.focus()};
+function pathQ(fn,a=0,b=24,count=480){
+let d='';for(let i=0;i<=count;i++)d+=(i?' L':'M')+fn(a+(b-a)*i/count).join(' ');return d
+}
+const curveQ=(d,c,w)=>'<path d="'+d+'" fill="none" stroke="'+c+'" stroke-width="'+w+'" stroke-linecap="round"/>';
+function rectQ(){
+let out='',f=q.f,pt=k=>[38+14*k,200-32*f(k)];
+for(let j=-4;j<=4;j++)out+=line(38,200+j*32,374,200+j*32,j?'#d8e1ec':'#637692')+label(20,200+j*32,-j);
+for(let j=0;j<=24;j+=3)out+=line(38+j*14,66,38+j*14,334,j?'#d8e1ec':'#637692')+label(38+14*j,352,angle(j));
+out+=label(38,47,'r')+label(386,352,'θ')+curveQ(pathQ(pt),'#315dbe',3);
+if(q.kind===3){out+='<rect x="'+(38+14*q.a)+'" y="67" width="'+14*(q.b-q.a)+'" height="266" fill="#834bcc" opacity=".12"/>'+curveQ(pathQ(pt,q.a,q.b),'#7539b7',4)+dot(...pt(q.a))+dot(...pt(q.b))}
+$('board').innerHTML=svg(out);
+}
+function polarQ(f){return svg(line(15,200,385,200,'#adbdd0',3)+line(200,15,200,385,'#adbdd0',3)+curveQ(pathQ(k=>xy(1.4*f(k),k)),'#067d77',7))}
+function generate(kind,l){
+let k=pickOne(l===1?[0,2,3,4,6,8,9,10,12,14,15,16,18,20,21,22]:seq(24)),r=1+Math.floor(Math.random()*5);
+if(l>1&&Math.random()<.55)r=-r;
+if(l===3)k+=pickOne([-24,24]);
+let target=(k+(r<0?12:0)+96)%24;
+if(kind===0)return {kind,k,r,key:coord(r,k),title:'Plot '+coord(r,k)+'.',hint:'Start on the angle ray. A negative radius sends you in the opposite direction.',solution:'Use the '+angle(k)+' ray and move '+Math.abs(r)+' units '+(r<0?'opposite the ray':'along it')+'. The point is '+coord(Math.abs(r),target)+' with positive radius.'};
+if(kind===1){
+let sign=l===1?1:l===2?-1:pickOne([-1,1]),base=l===3?24:0,ans=(target+(sign<0?12:0))%24+base;
+return {kind,k,r,sign,base,ans,target,key:target+' '+r,title:'Name the plotted point using a '+(sign<0?'negative':'positive')+' radius.',note:angle(base)+' ≤ θ < '+angle(base+24)+(practice?(deg?' • Enter degrees.':' • Use π or pi, e.g. 5pi/6.'):''),
+hint:'Count rings for the distance. Changing the sign of r shifts the direction by half a turn.',solution:coord(sign*Math.abs(r),ans)+'. The point lies '+Math.abs(r)+' units from the origin on the '+angle(target)+' ray.'+(sign<0?' Use the opposite ray with a negative radius.':'')+(base?' Add one full turn.':'')}}
+if(kind===2){
+let ns=l===1?[1,2]:l===2?[2,4]:[4,6],options=shuffle(ns.flatMap(n=>[0,1].map(c=>({n,c,f:k=>4*(c?C:S)(n*k*P/12)})))),i=Math.floor(Math.random()*4),{n,c,f}=options[i];
+return {kind,options,i,f,key:n+' '+c,title:'Which polar graph matches this rectangular graph?',note:'The horizontal axis shows θ. The vertical axis shows signed radius r.',hint:'Count complete cycles, then check r at θ = 0.',solution:'Graph '+ 'ABCD'[i]+'.  r = 4'+(c?'cos':'sin')+'('+(n===1?'':n)+'θ). '+(n===1?'The graph is a circle '+(c?'to the right of':'above')+' the origin.':'There are '+n+' cycles and '+2*n+' petals. '+(c?'A petal points along the positive x-axis.':'The curve starts at the origin and the petals lie between the axis directions of the cosine rose.'))}
+}
+let n=l===1?1:2,a=pickOne(seq(4*n).slice(0,l===1?2:4*n))*6/n,b=a+6/n,amp=pickOne([2,3,4]),f=k=>amp*S(n*k*P/12),v=Math.round(f(a)),w=Math.round(f(b)),positive=v+w>0,inc=w>v,away=Math.abs(w)>Math.abs(v),rate=(w-v)/((b-a)*(deg?15:P/12));
+return {kind,a,b,f,rate,key:[a,b,amp].join(),advanced:l===3,correct:[positive?'Positive':'Negative',inc?'Increasing':'Decreasing',away?'Away':'Toward'],title:'What happens between '+angle(a)+' and '+angle(b)+'?',note:'Describe the highlighted interval, excluding the endpoints.'+(l===3?' Also find the average rate of change of r using both endpoints, to three decimals.':''),hint:'Compare r for signed change and |r| for distance. Average rate is Δr / Δθ.',solution:(positive?'Positive':'Negative')+' and '+(inc?'increasing':'decreasing')+'. Distance changes from '+Math.abs(v)+' to '+Math.abs(w)+', so the point moves '+(away?'away from':'toward')+' the origin. Average rate = ('+w+' − ('+v+')) / '+angle(b-a)+' ≈ '+rate.toFixed(3)+' units per '+(deg?'degree':'radian')+'.'}
+}
+function status(){
+$('progress').textContent='Question '+(done+(locked?0:1))+(total?' of '+total:'');
+$('score').textContent=practice?'Score '+score+' / '+done+'   ·   Streak '+streak:'Classroom  ·  '+(deg?'Degrees':'Radians')
+}
+function ask(){
+serial++;locked=false;guess=null;
+if(!bag.length)bag=shuffle([...list]);
+let kind=bag.pop(),l=level||pickOne([1,2,3]);
+for(let j=0;j<16;j++){q=generate(kind,l);if(kind+':'+q.key!==lastKey)break}
+lastKey=kind+':'+q.key;status();
+$('category').textContent=names[kind]+'  ·  '+['','Foundational','Proficient','Advanced'][l];
+$('question').textContent=q.title;$('instructions').textContent=q.note||(practice?'Click the grid to place your point. Angles snap to 15° increments.':'Sketch the point on your whiteboard.');
+for(let id of ['feedback','choices','answers'])$(id).replaceChildren();
+$('clue').hidden=$('nextQ').hidden=true;$('clue').textContent=q.hint;
+$('hintQ').hidden=$('submitQ').hidden=false;$('submitQ').textContent=practice?'Check answer':'Reveal answer';
+if(kind<2)renderPoint();else rectQ();
+if(kind===2)q.options.forEach(({f},i)=>{
+let b=document.createElement('button');b.innerHTML='<b>'+'ABCD'[i]+'</b>'+polarQ(f);b.disabled=!practice;
+b.onclick=()=>{guess=i;Array.from($('choices').children).forEach((el,j)=>el.setAttribute('aria-pressed',j===i))};$('choices').append(b)});
+let field=(name,id)=>'<label>'+name+'<input autocomplete="off" id="'+id+'"></label>';
+if(practice&&kind===1)$('answers').innerHTML=field('Radius r','qr')+field('Angle θ','qa');
+if(kind===3){
+let rows=[['Sign of r','Positive','Negative'],['Behavior of r','Increasing','Decreasing'],['Motion relative to origin','Toward','Away']];
+$('answers').innerHTML=practice?rows.map(([name,x,y],j)=>'<label>'+name+'<select id="resp'+j+'"><option value="">Choose…</option><option>'+x+'</option><option>'+y+'</option></select></label>').join('')+(q.advanced?field('Δr / Δθ','qrate'):''):'<b>Sign of r · Increasing or decreasing? · Toward or away from the origin?</b>'
+}}
+function check(){
+if(q.kind===0){if(!guess)throw Error();let [x,y]=xy(...guess),[u,v]=xy(q.r,q.k);return Math.hypot(x-u,y-v)<.01}
+if(q.kind===1){
+let r=number($('qr').value),a=number($('qa').value)/(deg?15:P/12);
+return r===q.sign*Math.abs(q.r)&&a>=q.base-1e-10&&a<q.base+24-1e-10&&Math.abs(a-q.ans)<.0021}
+if(q.kind===2){if(guess===null)throw Error();return guess===q.i}
+let responses=q.correct.map((s,j)=>$('resp'+j).value);if(responses.includes(''))throw Error();
+let rateOK=!q.advanced||Math.abs(number($('qrate').value)-q.rate)<.000501;
+return rateOK&&responses.every((v,j)=>q.correct[j]===v)
+}
+function explain(){
+let token=serial,start=performance.now(),root=$('board').firstChild,extra=document.createElementNS('http://www.w3.org/2000/svg','g');root.append(extra);
+let other=document.createElementNS('http://www.w3.org/2000/svg','g');
+if(q.kind===2)$('choices').children[q.i].querySelector('svg').append(other);
+function frame(now){
+if(token!==serial)return;
+let p=Math.min(1,(now-start)/(q.kind===2?4700:2200));
+if(q.kind<2){
+let r=q.kind?q.sign*Math.abs(q.r):q.r,k=q.kind?q.ans:q.k;
+extra.innerHTML=(p<1?line(200,200,...xy(5,k*Math.min(1,p*2)),'#3459b7',3).replace('<line','<line stroke-dasharray="4 5"'):'')+dot(...xy(r*Math.max(0,p*2-1),k),'#00725b')
+}else{
+let u=q.kind===2?24*p:q.a+(q.b-q.a)*p;
+extra.innerHTML=dot(38+14*u,200-32*q.f(u),'#e46513');
+if(q.kind===2)other.innerHTML=dot(...xy(q.f(u)*1.4,u),'#e46513').replace('r="7"','r="14"')
+}
+if(p<1)requestAnimationFrame(frame)
+}requestAnimationFrame(frame)
+}
+$('submitQ').onclick=()=>{
+if(locked)return;let ok;
+try{ok=!practice||check()}catch{$('feedback').textContent='Complete your answer first. Use numbers or expressions such as pi/4.';return}
+locked=true;done++;if(ok){score++;streak++}else streak=0;
+stats[q.kind][0]+=+ok;stats[q.kind][1]++;status();
+$('session').querySelectorAll('input,select,#choices button').forEach(e=>e.disabled=true);
+if(q.kind===2)$('choices').children[q.i].classList.add('right');
+$('feedback').textContent=(practice?(ok?'Correct! ':'Review this one. '):'')+q.solution;
+$('submitQ').hidden=$('hintQ').hidden=$('clue').hidden=true;
+$('nextQ').hidden=false;$('nextQ').textContent=done===total?'See summary':'Next question →';explain()
+};
+$('hintQ').onclick=()=>$('clue').hidden=!$('clue').hidden;
+function screen(id){for(let k of ['setup','session','summaryQ'])$(k).hidden=k!==id}
+function finish(){serial++;screen('summaryQ');$('result').textContent=practice&&done?score+' of '+done+' correct':done+' questions reviewed';
+$('breakdown').innerHTML=list.map(i=>'<p>'+names[i]+' · '+(practice?stats[i][0]+' / ':'')+stats[i][1]+'</p>').join('')}
+$('finish').onclick=finish;$('nextQ').onclick=()=>done===total?finish():ask();
+$('qmode').onchange=()=>$('modeNote').textContent=$('qmode').selectedIndex?'Submit each answer for feedback and a running score.':'Give students time to answer, then reveal the solution.';
+$('again').onclick=$('begin').onclick=()=>{
+list=seq(4).filter(i=>$('topics').querySelectorAll('input')[i].checked);
+if(!list.length){$('modeNote').textContent='Select at least one question type.';return}
+practice=!!$('qmode').selectedIndex;deg=!!$('qunit').selectedIndex;total=+$('qlength').value;level=+$('qlevel').value;done=score=streak=0;bag=[];stats=seq(4).map(()=>[0,0]);screen('session');ask()
+};
+$('changeQ').onclick=()=>screen('setup');
+})();
+</script></html>
