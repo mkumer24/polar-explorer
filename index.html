@@ -2,7 +2,7 @@
 <style>
 *{box-sizing:border-box}body{background:#f3f6fa;color:#162945;font:16px system-ui;margin:0}main{width:min(1150px,96%);margin:2vh auto}header,section,footer,article{display:flex;align-items:center;gap:12px;flex-wrap:wrap}h1{font-size:28px;letter-spacing:-1px;margin:8px 0}header svg{background:#152e51;border-radius:12px}section,article,footer{background:white;border:1px solid #dce3ed;border-radius:16px;padding:15px;margin-top:14px}label{display:flex;gap:8px;align-items:center}input,select,button{font:inherit;color:inherit;accent-color:#087e79;cursor:pointer}button,select,#eq{background:#f5f8fc;border:1px solid #d6dfeb;border-radius:9px;padding:9px 12px}button:hover{background:#deebf8}#eq{font:22px Georgia;width:100%;cursor:text;background:white}#play{background:#086f6c;color:white;width:105px}#formula{flex:1;min-width:220px;font:italic 24px Georgia;white-space:nowrap}#plots{display:grid;grid-template-columns:1fr 1fr;gap:14px}article{display:block;min-width:0}h2{font-size:19px;margin:0;display:flex;justify-content:space-between;align-items:center}small{font-weight:500;color:#546880;font-size:14px}canvas{width:100%;display:block;aspect-ratio:1.16;touch-action:none;cursor:crosshair}output{display:block;text-align:center;background:#eef4ff;color:#254eaa;border-radius:9px;padding:9px;font:18px Georgia}#xy{background:#e6f7f4;color:#056862}#angle{flex:1;min-width:140px}#read{font-weight:600;min-width:155px;text-align:center}#msg{color:#b32e17}p{text-align:center;color:#415470;font-size:15px}#err{color:#b32e17} @media(max-width:760px){#plots{grid-template-columns:1fr}#angle{order:-1;flex-basis:100%}section,footer{gap:8px;padding:10px}button,select{padding:8px}#read{min-width:auto}}
 </style>
-<main><header><svg width="40" height="40" viewBox="-20 -20 40 40"><g fill="none" stroke="#77ecda" stroke-width="1.6"><ellipse rx="16" ry="6" transform="rotate(45)"/><ellipse rx="16" ry="6" transform="rotate(-45)"/></g></svg><h1>Polar Explorer</h1><nav><button id="grTab" aria-pressed="true">Graph Explorer</button><button id="ptTab" aria-pressed="false">Point Explorer</button><button id="quizTab" aria-pressed="false">Quiz Mode</button></nav></header><div id="graphView">
+<main><header><svg width="40" height="40" viewBox="-20 -20 40 40"><g fill="none" stroke="#77ecda" stroke-width="1.6"><ellipse rx="16" ry="6" transform="rotate(45)"/><ellipse rx="16" ry="6" transform="rotate(-45)"/></g></svg><h1>Polar Explorer</h1><nav><button id="ptTab" aria-pressed="true">Point Explorer</button><button id="grTab" aria-pressed="false">Graph Explorer</button><button id="quizTab" aria-pressed="false">Quiz Mode</button></nav></header><div id="graphView" hidden>
 <section><label id="formula">r = <input id="eq" aria-label="Polar equation" value="4 sin(2θ)" spellcheck="false"></label><button id="plot">Graph</button><select aria-label="Examples" id="preset"><option value="">Examples</option><option value="4 sin(2θ)">Four-petal rose</option><option value="3 cos(3θ)">Three-petal rose</option><option value="2 + 2 cos(θ)">Cardioid</option><option value="1 + 2 sin(θ)">Inner loop</option><option value="θ/2">Spiral</option><option value="3">Circle</option></select><select id="turns" aria-label="Maximum angle"><option value="1">0 → π</option><option selected value="2">0 → 2π</option><option value="4">0 → 4π</option><option value="6">0 → 6π</option></select><label><input type=checkbox id=full checked>Full curve</label></section>
 <small>Use θ, theta, t or x in radians. Try 2 + 3cos(theta), θ²/10 or sqrt(θ).</small><div id=err role=alert></div>
 <style>
@@ -61,7 +61,7 @@ details{min-width:0}#study{display:flex;gap:22px;flex-wrap:wrap;align-items:star
 #plane{display:block;width:100%;max-height:72vh;margin:auto;touch-action:manipulation}#plane text{font:15px system-ui;fill:#455c77}#plane g[role]{cursor:pointer}#plane g[role]:hover circle:last-child{fill:#ca4029}#pointView p{font-size:14px;margin:8px 0}#stage{color:#08716b}
 @media(max-width:760px){#pointView{grid-template-columns:1fr;gap:0}nav{margin:0}#pair{margin:6px 0}#saved{display:flex;gap:6px;overflow:auto}#saved button{white-space:nowrap;gap:10px;width:auto}#plane{max-height:none}}
 </style>
-<div id="pointView" hidden><div><article><h2>Polar coordinates <small>(r, θ)</small></h2>
+<div id="pointView"><div><article><h2>Polar coordinates <small>(r, θ)</small></h2>
 <form id="entry"><div id="pair"><label>Radius r<input id="radius" value="3" required></label><label>Angle θ<input id="theta" value="120" required></label></div>
 <small id="example">Try −2 for a negative radius.</small>
 <select id="unit" aria-label="Angle units"><option>Degrees</option><option>Radians</option></select>
@@ -332,7 +332,7 @@ $('construction').innerHTML=svg
 }
 $('pointTools').ontoggle=pointTools;$('triangle').onchange=pointTools;
 $('pick').onchange=()=>{selected=points[+$('pick').value];$('location').textContent=selected.info;pointTools()};
-graph();window.onresize=draw;
+
 let points=[],scale=50,busy=false;
 function tab(point){
 $('quiz').hidden=true;$('quizTab').setAttribute('aria-pressed',false);
@@ -529,4 +529,5 @@ practice=!!$('qmode').selectedIndex;deg=!!$('qunit').selectedIndex;total=+$('qle
 };
 $('changeQ').onclick=()=>screen('setup');
 })();
+graph();tab(true);
 </script></html>
