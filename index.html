@@ -67,7 +67,13 @@ details{min-width:0}#study{display:flex;gap:22px;flex-wrap:wrap;align-items:star
 <select id="unit" aria-label="Angle units"><option>Degrees</option><option>Radians</option></select>
 <button id="go">Plot point</button><div id="warning" role="alert" style="color:#ac341b"></div></form><details id="pointTools"><summary>Explore coordinates</summary><small id="empty">Plot a point to explore its coordinates.</small><select id="pick" hidden aria-label="Point to explore"></select><div id="extras" hidden><label><input type="checkbox" id="triangle" style="width:auto"> Show triangle</label><div id="mathwork"></div><small>Replay an equivalent point</small><div id="aliases"></div></div></details></article>
 <article><h2>Plotted points <small id="count">0</small></h2><p>Click a point or its entry to delete it.</p><div id="saved"></div></article></div>
-<article><h2>Polar plane <small id="stage" aria-live="polite">Ready</small></h2>
+<article><style>
+.gridhead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.gridchoice{display:flex;background:#eef3f8;padding:3px;border-radius:11px}
+.gridchoice button{border:0;background:transparent;padding:7px 13px;font-weight:600;font-size:15px}
+.gridchoice button[aria-pressed=true]{background:#086f6c;color:white}
+.gridchoice button:disabled{cursor:wait}
+</style><div class="gridhead"><div class="gridchoice" role="group" aria-label="Grid type"><button id="gridPolar" aria-pressed="true">Polar</button><button id="gridRect" aria-pressed="false">Rectangular</button></div><small id="stage" aria-live="polite">Ready</small></div>
 <svg id="plane" viewBox="-300 -300 600 600" aria-label="Polar coordinate grid"><defs><marker id="tip" orient="auto" markerWidth="7" markerHeight="7" refX="6" refY="3"><path d="M0 0L6 3L0 6Z" fill="#245cc3"/></marker></defs><g id="mesh"></g><g id="construction" pointer-events="none"></g><g id="dots"></g><g id="motion" pointer-events="none"></g></svg>
 <output id="location">Choose a radius and angle, then plot.</output></article></div>
 <style>
@@ -342,6 +348,26 @@ if(point){pause();if(!busy)grid()}else draw()
 }
 $('ptTab').onclick=()=>tab(true);$('grTab').onclick=()=>tab(false);
 window.onresize=()=>{if(!$('graphView').hidden)draw()};
+let rectangular=false;
+function switchGrid(value){
+ rectangular=value;
+ $('gridPolar').setAttribute('aria-pressed',!value);
+ $('gridRect').setAttribute('aria-pressed',value);
+ $('plane').setAttribute('aria-label',value?'Rectangular coordinate grid':'Polar coordinate grid');
+ grid();
+}
+$('gridPolar').onclick=()=>switchGrid(false);
+$('gridRect').onclick=()=>switchGrid(true);
+function cartesian(n,inc){
+ let lines='',labels='';
+ for(let j=-n;j<=n;j++){
+  if(!j)continue;
+  let v=j*inc,u=v*scale;
+  lines+='<path d="M'+u+' -250v500 M-250 '+(-u)+'h500" fill="none" stroke="#cedbea"/>';
+  labels+='<text text-anchor="middle" x="'+u+'" y="19">'+v+'</text><text text-anchor="end" x="-9" y="'+(5-u)+'">'+v+'</text>'
+ }
+ return lines+'<path d="M-262 0H265 M0 262V-265 M258 -5L265 0L258 5 M-5 -258L0 -265L5 -258" fill="none" stroke="#42617d" stroke-width="1.8"/><g stroke="white" stroke-width="4" paint-order="stroke">'+labels+'<text x="-16" y="19">0</text><text x="275" y="5">x</text><text x="-4" y="-276">y</text></g>'
+}
 function grid(extra=0){
 let max=Math.max(5,Math.abs(extra),...points.map(p=>Math.abs(p.r))),inc=Math.ceil(max/6),n=Math.ceil(max/inc);
 scale=250/(inc*n);
@@ -354,13 +380,13 @@ let u=P*j/12;
 lines+='<line x2="'+250*C(u)+'" y2="'+(-250*S(u))+'" stroke="'+(j%6?'#dce4ee':'#72869e')+'"/>';
 if(j%2===0||j%3===0)labels+='<text text-anchor="middle" x="'+275*C(u)+'" y="'+(5-275*S(u))+'">'+($('unit').selectedIndex?pi(j,12):15*j+'°')+'</text>'
 }
-$('mesh').innerHTML=lines+labels+'<circle r="3" fill="#51647d"/>';
+$('mesh').innerHTML=(rectangular?cartesian(n,inc):lines+labels)+'<circle r="3" fill="#51647d"/>';
 $('dots').replaceChildren();$('saved').replaceChildren();$('count').textContent=points.length;
 points.forEach((p,i)=>{
 let g=document.createElementNS('http://www.w3.org/2000/svg','g'),b=document.createElement('button');
 g.setAttribute('transform','translate('+p.x*scale+' '+(-p.y*scale)+')');g.setAttribute('role','button');g.setAttribute('aria-label','Delete '+p.label);
 g.innerHTML='<circle r="14" fill="transparent"/><circle r="8" fill="#087e79" stroke="white" stroke-width="2"/>';
-b.textContent=p.label+'   ×';b.title='Delete '+p.label;
+b.textContent=p.label+(rectangular?' → ('+nice(p.x)+', '+nice(p.y)+')':'')+'   ×';b.title='Delete '+p.label;
 g.onclick=b.onclick=()=>{if(busy)return;points.splice(i,1);grid();$('stage').textContent='Point deleted';$('location').textContent=points.length?points.at(-1).info:'Choose a radius and angle, then plot.'};
 $('dots').append(g);$('saved').append(b)
 })
@@ -379,7 +405,7 @@ $('warning').textContent='';
 animate(r,a,'('+$('radius').value.trim()+', '+$('theta').value.trim().replace(/°$/,'')+(rad?' rad':'°')+')',false)};
 function animate(r,a,label,replay){
 let x=r*C(a),y=r*S(a),info=label+' → (x, y) = ('+nice(x)+', '+nice(y)+')';
-function lock(v){busy=v;for(let k of ['go','radius','theta','unit'])$(k).disabled=v}
+function lock(v){busy=v;for(let k of ['go','radius','theta','unit','gridPolar','gridRect'])$(k).disabled=v}
 lock(true);grid(r);$('stage').textContent='Rotating to θ';$('location').textContent=label;
 let start=performance.now(),duration=Math.min(5500,500+Math.abs(a)*300);
 function frame(now){
