@@ -4,7 +4,7 @@
 </style>
 <main><header><svg width="40" height="40" viewBox="-20 -20 40 40"><g fill="none" stroke="#77ecda" stroke-width="1.6"><ellipse rx="16" ry="6" transform="rotate(45)"/><ellipse rx="16" ry="6" transform="rotate(-45)"/></g></svg><h1>Polar Explorer</h1><nav><button id="ptTab" aria-pressed="true">Point Explorer</button><button id="grTab" aria-pressed="false">Graph Explorer</button><button id="quizTab" aria-pressed="false">Quiz Mode</button></nav></header><div id="graphView" hidden>
 <section><label id="formula">r = <input id="eq" aria-label="Polar equation" value="4 sin(2θ)" spellcheck="false"></label><button id="plot">Graph</button><select aria-label="Examples" id="preset"><option value="">Examples</option><option value="4 sin(2θ)">Four-petal rose</option><option value="3 cos(3θ)">Three-petal rose</option><option value="2 + 2 cos(θ)">Cardioid</option><option value="1 + 2 sin(θ)">Inner loop</option><option value="θ/2">Spiral</option><option value="3">Circle</option></select><select id="turns" aria-label="Maximum angle"><option value="1">0 → π</option><option selected value="2">0 → 2π</option><option value="4">0 → 4π</option><option value="6">0 → 6π</option></select><label><input type=checkbox id=full checked>Full curve</label></section>
-<small>Use θ, theta, t or x in radians. Try 2 + 3cos(theta), θ²/10 or sqrt(θ).</small><div id=err role=alert></div>
+<small>Angles in radians. Try 2 + 3cos(θ), θ²/10 or sin(θ + π/4).</small><div id=err role=alert></div>
 <style>
 #rates{padding:10px 15px;gap:12px 22px;font-size:15px}
 #rates button,#rates select,#rates input[type=text]{padding:6px 9px;border-radius:7px;border:1px solid #ccd7e3;background:#f5f8fc}
@@ -130,6 +130,23 @@ details{min-width:0}#study{display:flex;gap:22px;flex-wrap:wrap;align-items:star
 <article hidden id="summaryQ"><h2 id="result"></h2><div id="breakdown"></div><footer><button id="again" class="primary">Play again</button><button id="changeQ">Change settings</button></footer></article>
 </div>
 </main>
+<style>
+.mathRow{display:flex;align-items:center;gap:8px;min-width:0}
+.mathField{display:block;position:relative;min-width:0;flex:1}
+.mathField input{box-sizing:border-box}
+#formula input,#pair .mathField input,#interval .mathField input,#answers .mathField input{padding-right:var(--room)}
+#pair .mathRow{display:block;flex:1;font-weight:600}
+#pair .mathField{margin-top:6px}
+#pair .mathField input{margin-top:0}
+#interval .mathField input{width:118px}
+#answers .mathRow{justify-content:space-between}
+#answers .mathField{max-width:65%}
+#answers .mathField input{width:100%}
+.mathKeys{position:absolute;top:50%;right:5px;transform:translateY(-50%);display:flex;gap:2px}
+body .mathField .mathKeys button,#rates .mathKeys button{display:grid;place-items:center;padding:0;width:28px;height:26px;font:italic 20px/1 Georgia,serif;color:#086f6c;background:#eaf6f4;border:0;border-radius:6px;transition:background .12s,color .12s}
+body .mathField .mathKeys button:is(:hover,:focus-visible),#rates .mathKeys button:is(:hover,:focus-visible){color:white;background:#08756e}
+.mathKeys button:disabled{opacity:.45}
+</style>
 <script>
 const $=id=>document.getElementById(id),P=Math.PI,C=Math.cos,S=Math.sin;
 function parse(src){
@@ -151,6 +168,38 @@ if('+-*/^'.includes(op))i++;else op='*';
 let l=f,r=expr(p+(op==='^'?0:1));f=t=>{let u=l(t),v=r(t);return op==='+'?u+v:op==='-'?u-v:op==='*'?u*v:op==='/'?u/v:u**v}
 }return f}
 let f=expr();if(i!==a.length)throw Error();return f}
+function symbolKeys(id,symbols){
+ const field=$(id),label=field.parentNode,wrap=document.createElement('span'),keys=document.createElement('span');
+ wrap.className='mathField';keys.className='mathKeys';
+ const caption=document.createElement('label');
+ caption.htmlFor=id;caption.textContent=label.firstChild.textContent.trim();
+ const row=document.createElement('div');row.className='mathRow';if(label.id)row.id=label.id;
+ label.replaceWith(row);row.append(caption,wrap);wrap.append(field,keys);
+ for(const symbol of symbols){
+  const key=document.createElement('button');
+  key.type='button';key.textContent=symbol;key.title='Insert '+(symbol==='θ'?'theta':'pi');
+  key.setAttribute('aria-label',key.title);key.setAttribute('aria-controls',id);
+  key.onmousedown=e=>e.preventDefault();
+  key.onclick=()=>{
+   if(field.disabled)return;
+   const a=field.selectionStart,b=field.selectionEnd;
+   field.focus({preventScroll:true});
+   field.setRangeText(symbol,a,b,'end');
+   field.dispatchEvent(new Event('input',{bubbles:true}));
+  };
+  keys.append(key)
+ }
+ function update(){
+  keys.hidden=id==='theta'&&!$('unit').selectedIndex;
+  field.style.setProperty('--room',keys.hidden?'10px':(symbols.length*30+9)+'px');
+  for(const key of keys.children)key.disabled=field.disabled
+ }
+ if(id==='theta')$('unit').addEventListener('change',update);
+ new MutationObserver(update).observe(field,{attributes:true,attributeFilter:['disabled']});
+ update()
+}
+symbolKeys('eq','θπ');
+for(let id of ['theta','startA','endB'])symbolKeys(id,'π');
 let F,T,A,step,data,t=5*P/12,run=false,last;
 function pause(){run=false;$('play').textContent='▶ Play'}
 function graph(){pause();tableKey='';try{
@@ -499,6 +548,7 @@ let b=document.createElement('button');b.innerHTML='<b>'+'ABCD'[i]+'</b>'+polarQ
 b.onclick=()=>{guess=i;Array.from($('choices').children).forEach((el,j)=>el.setAttribute('aria-pressed',j===i))};$('choices').append(b)});
 let field=(name,id)=>'<label>'+name+'<input autocomplete="off" id="'+id+'"></label>';
 if(practice&&kind===1)$('answers').innerHTML=field('Radius r','qr')+field('Angle θ','qa');
+if(practice&&kind===1&&!deg)symbolKeys('qa','π');
 if(kind===3){
 let rows=[['Sign of r','Positive','Negative'],['Behavior of r','Increasing','Decreasing'],['Motion relative to origin','Toward','Away']];
 $('answers').innerHTML=practice?rows.map(([name,x,y],j)=>'<label>'+name+'<select id="resp'+j+'"><option value="">Choose…</option><option>'+x+'</option><option>'+y+'</option></select></label>').join('')+(q.advanced?field('Δr / Δθ','qrate'):''):'<b>Sign of r · Increasing or decreasing? · Toward or away from the origin?</b>'
